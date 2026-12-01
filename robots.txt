@@ -4,4 +4,4 @@ Allow: /
 User-agent: Yeti
 Allow: /
 
-Sitemap: https://healinghub.dev/sitemap.xml
+Sitemap: https://healinghub.pages.dev/sitemap.xml

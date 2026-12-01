@@ -3,7 +3,7 @@ import html
 import json
 from pathlib import Path
 
-BASE_URL = "https://healinghub.dev"
+BASE_URL = "https://healinghub.pages.dev"
 SITE_NAME = "힐링허브"
 SITE_DESCRIPTION = (
     "마사지와 바디테라피, 피부·뷰티, 남성 건강 정보를 전하는 힐링허브. "
@@ -173,18 +173,10 @@ CATEGORIES = [
 CATEGORY_MAP = {cat["slug"]: cat for cat in CATEGORIES if cat["slug"] != ""}
 
 
-def normalize_domain_url(url: str) -> str:
-    """healinghub.pages.dev 등 잘못된 호스트가 들어오면 BASE_URL로 치환합니다."""
-    return url.replace("https://healinghub.pages.dev", BASE_URL).replace(
-        "http://healinghub.pages.dev", BASE_URL
-    )
-
-
 def load_posts(posts_path: Path) -> list[dict]:
     if not posts_path.exists():
         return []
-    raw_text = normalize_domain_url(posts_path.read_text(encoding="utf-8"))
-    data = json.loads(raw_text)
+    data = json.loads(posts_path.read_text(encoding="utf-8"))
     if not isinstance(data, list):
         raise ValueError("posts.json 최상위 구조는 배열([])이어야 합니다.")
 
@@ -245,7 +237,7 @@ def build_common_json_ld() -> str:
             },
         ],
     }
-    return normalize_domain_url(json.dumps(payload, ensure_ascii=False, indent=2))
+    return json.dumps(payload, ensure_ascii=False, indent=2)
 
 
 def build_category_json_ld(cat: dict) -> str:
@@ -291,7 +283,7 @@ def build_category_json_ld(cat: dict) -> str:
             {"@type": "FAQPage", "mainEntity": faq_entities},
         ],
     }
-    return normalize_domain_url(json.dumps(payload, ensure_ascii=False, indent=2))
+    return json.dumps(payload, ensure_ascii=False, indent=2)
 
 
 def build_post_json_ld(post: dict, cat: dict) -> str:
@@ -338,7 +330,7 @@ def build_post_json_ld(post: dict, cat: dict) -> str:
         graph.append({"@type": "FAQPage", "mainEntity": faq_entities})
 
     payload = {"@context": "https://schema.org", "@graph": graph}
-    return normalize_domain_url(json.dumps(payload, ensure_ascii=False, indent=2))
+    return json.dumps(payload, ensure_ascii=False, indent=2)
 
 
 def render_nav(active_slug: str) -> str:
@@ -352,9 +344,8 @@ def render_nav(active_slug: str) -> str:
 
 
 def render_head(title: str, description: str, canonical: str, page_json_ld: str) -> str:
-    canonical_clean = normalize_domain_url(canonical)
-    title_esc = html.escape(normalize_domain_url(title))
-    desc_esc = html.escape(normalize_domain_url(description))
+    title_esc = html.escape(title)
+    desc_esc = html.escape(description)
     common_ld = build_common_json_ld()
 
     return f"""<head>
@@ -363,14 +354,14 @@ def render_head(title: str, description: str, canonical: str, page_json_ld: str)
   <title>{title_esc}</title>
   <meta name="description" content="{desc_esc}" />
   <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large" />
-  <link rel="canonical" href="{canonical_clean}" />
+  <link rel="canonical" href="{canonical}" />
 
   <meta property="og:type" content="article" />
   <meta property="og:site_name" content="{SITE_NAME}" />
   <meta property="og:locale" content="ko_KR" />
   <meta property="og:title" content="{title_esc}" />
   <meta property="og:description" content="{desc_esc}" />
-  <meta property="og:url" content="{canonical_clean}" />
+  <meta property="og:url" content="{canonical}" />
   <meta property="og:image" content="{OG_IMAGE}" />
 
   <meta name="naver-site-verification" content="{NAVER_VERIFICATION}" />
@@ -415,13 +406,11 @@ def render_category_html(cat: dict, cat_posts: list[dict]) -> str:
     canonical = f"{BASE_URL}/" if is_home else f"{BASE_URL}/{cat['slug']}/"
     nav_html = render_nav(cat["slug"])
 
-    points_html = "\n        ".join(
-        f"<li>{html.escape(normalize_domain_url(pt))}</li>" for pt in cat["points"]
-    )
+    points_html = "\n        ".join(f"<li>{html.escape(pt)}</li>" for pt in cat["points"])
     faqs_html = "\n        ".join(
         f"""<div class="faq-item">
-          <h3>Q. {html.escape(normalize_domain_url(item["q"]))}</h3>
-          <p>A. {html.escape(normalize_domain_url(item["a"]))}</p>
+          <h3>Q. {html.escape(item["q"])}</h3>
+          <p>A. {html.escape(item["a"])}</p>
         </div>"""
         for item in cat.get("faqs", [])
     )
@@ -429,7 +418,7 @@ def render_category_html(cat: dict, cat_posts: list[dict]) -> str:
     posts_section = ""
     if cat_posts:
         items_html = "\n          ".join(
-            f'<li><a href="/{html.escape(p["category_slug"])}/{html.escape(p["slug"])}/">{html.escape(normalize_domain_url(p["title"]))}</a></li>'
+            f'<li><a href="/{html.escape(p["category_slug"])}/{html.escape(p["slug"])}/">{html.escape(p["title"])}</a></li>'
             for p in cat_posts
         )
         posts_section = f"""
@@ -462,8 +451,8 @@ def render_category_html(cat: dict, cat_posts: list[dict]) -> str:
 
   <main class="wrap">
     <section>
-      <h1>{html.escape(normalize_domain_url(cat["title"]))}</h1>
-      <p class="summary">{html.escape(normalize_domain_url(cat["summary"]))}</p>
+      <h1>{html.escape(cat["title"])}</h1>
+      <p class="summary">{html.escape(cat["summary"])}</p>
     </section>
 {posts_section}
     <section>
@@ -480,7 +469,7 @@ def render_category_html(cat: dict, cat_posts: list[dict]) -> str:
   </main>
 
   <footer>
-    <p>{SITE_NAME} ({BASE_URL}) · 최종 업데이트: {TODAY}</p>
+    <p>{SITE_NAME} ({BASE_URL}/) · 최종 업데이트: {TODAY}</p>
   </footer>
 </body>
 </html>
@@ -496,19 +485,13 @@ def render_post_html(post: dict, cat: dict) -> str:
 
     sections_html = []
     for sec in post.get("sections", []):
-        heading_html = (
-            f"<h2>{html.escape(normalize_domain_url(sec['heading']))}</h2>"
-            if sec.get("heading")
-            else ""
-        )
+        heading_html = f"<h2>{html.escape(sec['heading'])}</h2>" if sec.get("heading") else ""
         paras_html = "\n        ".join(
-            f"<p>{html.escape(normalize_domain_url(p))}</p>" for p in sec.get("paragraphs", [])
+            f"<p>{html.escape(p)}</p>" for p in sec.get("paragraphs", [])
         )
         bullets_html = ""
         if sec.get("bullets"):
-            lis = "\n          ".join(
-                f"<li>{html.escape(normalize_domain_url(b))}</li>" for b in sec["bullets"]
-            )
+            lis = "\n          ".join(f"<li>{html.escape(b)}</li>" for b in sec["bullets"])
             bullets_html = f"\n        <ul>\n          {lis}\n        </ul>"
         sections_html.append(f"""    <section>
       {heading_html}
@@ -517,21 +500,17 @@ def render_post_html(post: dict, cat: dict) -> str:
 
     faqs_html = "\n        ".join(
         f"""<div class="faq-item">
-          <h3>Q. {html.escape(normalize_domain_url(item["q"]))}</h3>
-          <p>A. {html.escape(normalize_domain_url(item["a"]))}</p>
+          <h3>Q. {html.escape(item["q"])}</h3>
+          <p>A. {html.escape(item["a"])}</p>
         </div>"""
         for item in post.get("faqs", [])
     )
 
-    faq_section = (
-        f"""
+    faq_section = f"""
     <section>
       <h2>자주 묻는 질문 (Q&amp;A)</h2>
       {faqs_html}
-    </section>"""
-        if faqs_html
-        else ""
-    )
+    </section>""" if faqs_html else ""
 
     head_html = render_head(
         title=f"{post['title']} | {SITE_NAME}",
@@ -556,8 +535,8 @@ def render_post_html(post: dict, cat: dict) -> str:
   <main class="wrap">
     <section>
       <span class="badge">{html.escape(cat["nav_name"])} · {html.escape(pub_date)}</span>
-      <h1>{html.escape(normalize_domain_url(post["title"]))}</h1>
-      <p class="summary">{html.escape(normalize_domain_url(post["summary"]))}</p>
+      <h1>{html.escape(post["title"])}</h1>
+      <p class="summary">{html.escape(post["summary"])}</p>
     </section>
 
 {chr(10).join(sections_html)}
@@ -565,7 +544,7 @@ def render_post_html(post: dict, cat: dict) -> str:
   </main>
 
   <footer>
-    <p>{SITE_NAME} ({BASE_URL}) · <a href="/{html.escape(cat_slug)}/">{html.escape(cat["nav_name"])} 목록으로</a></p>
+    <p>{SITE_NAME} ({BASE_URL}/) · <a href="/{html.escape(cat_slug)}/">{html.escape(cat["nav_name"])} 목록으로</a></p>
   </footer>
 </body>
 </html>
@@ -632,7 +611,7 @@ def main() -> None:
         (post_dir / "index.html").write_text(post_html, encoding="utf-8")
 
     write_sitemap_and_robots(out_dir, posts)
-    print(f"정적 사이트 생성 완료 ({BASE_URL}): {out_dir} (카테고리 {len(CATEGORIES)}개, 개별 글 {len(posts)}개)")
+    print(f"정적 사이트 생성 완료 ({BASE_URL}/): {out_dir} (카테고리 {len(CATEGORIES)}개, 개별 글 {len(posts)}개)")
 
 
 if __name__ == "__main__":
